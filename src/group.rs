@@ -36,10 +36,10 @@ pub struct Group {
     pub line_e_list: Option<Vec<(String, String)>>,
     /// Local line data that is only used with `lotus.local_data = true`.
     #[serde_as(as = "Option<HashMap<DisplayFromStr, _>>")]
-    pub local_line_data: Option<HashMap<usize, Content>>,
+    pub local_line_data: Option<HashMap<u32, Content>>,
     /// Local specialchar data that is only used with `lotus.local_data = true`.
     #[serde_as(as = "Option<HashMap<DisplayFromStr, _>>")]
-    pub local_line_e_data: Option<HashMap<usize, Content>>,
+    pub local_line_e_data: Option<HashMap<u32, Content>>,
 }
 
 impl Default for Group {
@@ -342,7 +342,7 @@ pub struct System {
     /// as if `lotus.local_data` is false.
     /// Deserialization sorts the ranges and merges overlapping or adjacent ranges.
     #[serde(deserialize_with = "deserialize_dynamic_destination_ranges")]
-    pub dynamic_destination_ranges: Vec<RangeInclusive<usize>>,
+    pub dynamic_destination_ranges: Vec<RangeInclusive<u32>>,
     /// Sets the line to 0, if [`Lotus::local_data`] is true except in the
     /// dynamic range.
     pub no_line_with_local_data: bool,
@@ -361,7 +361,7 @@ pub struct System {
     /// Specialchars in this have a higher priority than other specialchar
     /// definitions.
     #[serde_as(as = "Option<HashMap<DisplayFromStr, _>>")]
-    pub line_e_overrides: Option<HashMap<usize, SystemContent>>,
+    pub line_e_overrides: Option<HashMap<u32, SystemContent>>,
     /// Limit incoming line number length.
     /// Default: 4.
     pub max_line_digits: u32,
@@ -408,24 +408,24 @@ impl System {
     /// Returns whether the destination code is in any configured dynamic range.
     ///
     /// The ranges must be sorted and nonoverlapping, as produced by deserialization.
-    pub fn dynamic_ranges_contain(&self, destination: usize) -> bool {
+    pub fn dynamic_ranges_contain(&self, destination_code: u32) -> bool {
         let ranges = &self.dynamic_destination_ranges;
-        let index = ranges.partition_point(|range| *range.start() <= destination);
-        index > 0 && ranges[index - 1].contains(&destination)
+        let index = ranges.partition_point(|range| *range.start() <= destination_code);
+        index > 0 && ranges[index - 1].contains(&destination_code)
     }
 }
 
 fn deserialize_dynamic_destination_ranges<'de, D>(
     deserializer: D,
-) -> Result<Vec<RangeInclusive<usize>>, D::Error>
+) -> Result<Vec<RangeInclusive<u32>>, D::Error>
 where
     D: Deserializer<'de>,
 {
-    let mut ranges = Vec::<RangeInclusive<usize>>::deserialize(deserializer)?;
+    let mut ranges = Vec::<RangeInclusive<u32>>::deserialize(deserializer)?;
     ranges.retain(|range| !range.is_empty());
     ranges.sort_unstable_by_key(|range| *range.start());
 
-    let mut merged: Vec<RangeInclusive<usize>> = Vec::new();
+    let mut merged: Vec<RangeInclusive<u32>> = Vec::new();
     for range in ranges {
         if let Some(last) = merged.last_mut() {
             if *range.start() <= last.end().saturating_add(1) {
