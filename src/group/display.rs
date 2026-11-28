@@ -64,10 +64,11 @@ pub struct Line {
     pub alternative_font: Option<usize>,
     /// Position of the line number.
     pub place: LinePlace,
-    /// Offset for line numbers with 1, 2, 3, 4 digits.
-    pub offsets: [u32; 4],
-    /// Spacing for line numbers with 1, 2, 3, 4 digits. First value should be
-    /// 0.
+    /// Offset for line numbers with 1, 2, 3, 4 digits with local_data.
+    pub local_offsets: [u32; 4],
+    /// Spacing for line numbers with 1, 2, 3, 4 digits with local_data.
+    pub local_spacings: [u32; 4],
+    /// Spacing for line numbers with 1, 2, 3, 4 digits.
     pub spacings: [u32; 4],
 }
 
@@ -78,7 +79,8 @@ impl Default for Line {
             font: 0,
             alternative_font: None,
             place: Default::default(),
-            offsets: [3, 2, 1, 1],
+            local_offsets: [3, 2, 1, 1],
+            local_spacings: [0, 2, 1, 1],
             spacings: [0, 2, 1, 1],
         }
     }

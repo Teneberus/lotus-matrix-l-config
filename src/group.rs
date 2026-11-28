@@ -212,8 +212,8 @@ impl Group {
 
         let default_width = self.general.default_line_digit_count * font.digit_width
             + (self.general.default_line_digit_count - 1)
-                * display.line.spacings[line_char_count.saturating_sub(1) & 3]
-            + display.line.offsets
+                * display.line.local_spacings[line_char_count.saturating_sub(1) & 3]
+            + display.line.local_offsets
                 [(self.general.default_line_digit_count as usize).saturating_sub(1) & 3];
 
         default_width
