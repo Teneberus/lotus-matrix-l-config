@@ -56,6 +56,9 @@ pub struct Line {
     /// Line number font. The font needs to exists in the font list in
     /// [`crate::group::Group`].
     pub font: usize,
+    /// Optional line number font for fixed mode ([`super::Lotus::local_data`]),
+    /// if different from font.
+    pub local_font: Option<usize>,
     /// Optional alternative font in case the line number does not fit with
     /// `font`.
     /// Only if [`super::Lotus::local_data`] is false or
@@ -64,12 +67,13 @@ pub struct Line {
     pub alternative_font: Option<usize>,
     /// Position of the line number.
     pub place: LinePlace,
-    /// Offset for line numbers with 1, 2, 3, 4 digits with local_data.
-    pub local_offsets: [u32; 4],
-    /// Spacing for line numbers with 1, 2, 3, 4 digits with local_data.
-    pub local_spacings: [u32; 4],
+    /// Offset for line numbers with 1, 2, 3, 4 digits.
+    pub offsets: [u32; 4],
     /// Spacing for line numbers with 1, 2, 3, 4 digits.
     pub spacings: [u32; 4],
+    /// Optional spacing for line numbers with 1, 2, 3, 4 digits for
+    /// fixed mode ([`super::Lotus::local_data`]), if different from spacings.
+    pub local_spacings: Option<[u32; 4]>,
 }
 
 impl Default for Line {
@@ -77,11 +81,12 @@ impl Default for Line {
         Self {
             suppress: false,
             font: 0,
+            local_font: None,
             alternative_font: None,
             place: Default::default(),
-            local_offsets: [3, 2, 1, 1],
-            local_spacings: [0, 2, 1, 1],
+            offsets: [3, 2, 1, 1],
             spacings: [0, 2, 1, 1],
+            local_spacings: None,
         }
     }
 }
@@ -90,8 +95,6 @@ impl Default for Line {
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Destination {
-    /// Suppress the destination text on the display. Only the line number is displayed.
-    pub suppress: bool,
     /// Destination fonts.
     pub fonts: DestinationFonts,
     /// Enables the conversion to upper lower case of destination texts.
@@ -159,4 +162,16 @@ pub struct UpperLowerConvert {
     pub one_line: bool,
     /// If set to true, double line destination texts are converted.
     pub two_lines: bool,
+}
+
+/// Currently only selects if the destination is displayed (Default) or not
+/// (LineNumber).
+/// Further possibilities will come in the future.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+pub enum Datasets {
+    /// Default datasets.
+    #[default]
+    Default,
+    /// Only process and display the line number.
+    LineNumber,
 }

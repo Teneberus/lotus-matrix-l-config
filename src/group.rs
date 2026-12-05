@@ -20,20 +20,11 @@ pub struct Group {
     pub lotus: Lotus,
     /// Settings, that are usually a firmware thing and cannot be configured in configuration files.
     pub system: System,
-    /// General settings that apply to all displays.
-    pub general: General,
-    /// The fonts that are referenced from displays and local data.
-    #[serde_as(as = "HashMap<DisplayFromStr, _>")]
-    pub fonts: HashMap<usize, Font>,
+    /// Common settings that apply to all displays.
+    pub common: Common,
     /// Display configurations including size, fonts references and formatting options.
     #[serde_as(as = "HashMap<DisplayFromStr, _>")]
     pub displays: HashMap<usize, Display>,
-    /// List of words that are replaced if the upper lower conversion is enabled in the display configuration.
-    pub change_word_list: Option<Vec<(String, String)>>,
-    /// List of line patterns with replacement strings.
-    pub line_list: Option<Vec<(String, String)>>,
-    /// List of specialchar codes and their replacement patterns for the line number.
-    pub line_e_list: Option<Vec<(String, String)>>,
     /// Local line data that is only used with `lotus.local_data = true`.
     #[serde_as(as = "Option<HashMap<DisplayFromStr, _>>")]
     pub local_line_data: Option<HashMap<u32, Content>>,
@@ -47,12 +38,8 @@ impl Default for Group {
         Self {
             lotus: Default::default(),
             system: Default::default(),
-            general: Default::default(),
-            fonts: HashMap::from([(0, Default::default())]),
+            common: Default::default(),
             displays: Default::default(),
-            change_word_list: Default::default(),
-            line_list: Default::default(),
-            line_e_list: Default::default(),
             local_line_data: Default::default(),
             local_line_e_data: Default::default(),
         }
@@ -84,7 +71,7 @@ impl Group {
     ///
     /// Returns `None` if the list is absent or no pattern matches.
     pub fn format_line(&self, line: u32, specialchar: u32) -> Option<String> {
-        let list = self.line_list.as_deref()?;
+        let list = self.common.line_list.as_deref()?;
         let line_key = line.to_string();
         let template = first_line_template(list, &line_key)?;
         let line_digits = if line == 0 { "" } else { &line_key };
@@ -95,7 +82,7 @@ impl Group {
     ///
     /// Returns `None` for specialchar zero, an absent list, or a missing match.
     pub fn format_line_e(&self, line: u32, specialchar: u32) -> Option<String> {
-        let list = self.line_e_list.as_deref()?;
+        let list = self.common.line_e_list.as_deref()?;
         if specialchar == 0 {
             return None;
         }
@@ -185,7 +172,7 @@ impl Group {
     /// Returns the destination shift to the left for local destination data.
     ///
     /// If the line number is not empty and the width is smaller than the
-    /// default width calculated from [`General::default_line_digit_count`],
+    /// default width calculated from [`Common::default_line_digit_count`],
     /// the shift is the rounded down half of the width difference.
     /// Otherwise, the shift is 0.
     ///
@@ -206,15 +193,17 @@ impl Group {
             return 0;
         };
 
-        let Some(font) = self.fonts.get(&display.line.font) else {
+        let Some(font) = self.common.fonts.get(&display.line.font) else {
             return 0;
         };
 
-        let default_width = self.general.default_line_digit_count * font.digit_width
-            + (self.general.default_line_digit_count - 1)
-                * display.line.local_spacings[line_char_count.saturating_sub(1) & 3]
-            + display.line.local_offsets
-                [(self.general.default_line_digit_count as usize).saturating_sub(1) & 3];
+        let spacings = display.line.local_spacings.unwrap_or(display.line.spacings);
+
+        let default_width = self.common.default_line_digit_count * font.digit_width
+            + (self.common.default_line_digit_count - 1)
+                * spacings[line_char_count.saturating_sub(1) & 3]
+            + display.line.offsets
+                [(self.common.default_line_digit_count as usize).saturating_sub(1) & 3];
 
         default_width
             .saturating_sub(line_width_px)
@@ -343,9 +332,6 @@ pub struct System {
     /// Deserialization sorts the ranges and merges overlapping or adjacent ranges.
     #[serde(deserialize_with = "deserialize_dynamic_destination_ranges")]
     pub dynamic_destination_ranges: Vec<RangeInclusive<u32>>,
-    /// Sets the line to 0, if [`Lotus::local_data`] is true except in the
-    /// dynamic range.
-    pub no_line_with_local_data: bool,
     /// Internal settings for the upper lower conversion algorithm
     /// ([`crate::ToUpperLowerCase`], [`crate::ToUpperLowerCasePair`]).
     pub upper_lower_config: crate::ToUpperLowerConfig,
@@ -389,7 +375,6 @@ impl Default for System {
             destination_shift: false,
             allow_fallback: false,
             dynamic_destination_ranges: Default::default(),
-            no_line_with_local_data: false,
             upper_lower_config: Default::default(),
             chars_with_descender: vec!['<', '=', '>', 'g', 'j', 'p', 'q', 'y'],
             startup: Default::default(),
@@ -442,22 +427,27 @@ where
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
 pub struct SystemContent {
-    /// [`General::cycle_time`] is replaced by these times.
+    /// [`Common::cycle_time`] is replaced by these times.
     /// It is not required to set enough cycle times for all cycles.
-    /// Missing values will use [`General::cycle_time`].
+    /// Missing values will use [`Common::cycle_time`].
     pub cycle_times: Vec<f32>,
     pub content: Content,
 }
 
-/// General settings that apply to all displays.
+/// Common settings that apply to all displays.
+#[serde_as]
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
-pub struct General {
+pub struct Common {
     /// A comment for the log to verify the correct config is loaded.
     pub comment: String,
     /// Cycle time for destinations with multiple cycles in seconds.
     /// Default: 3.0
     pub cycle_time: f32,
+    /// Optional cycle time for fixed mode ([`super::Lotus::local_data`]), if
+    /// different from cycle_time.
+    /// Default: None
+    pub local_cycle_time: Option<f32>,
     /// Maximum allowed spacing for automatic formatting of destinations fonts.
     /// Default: 3
     pub max_spacing: u32,
@@ -476,17 +466,40 @@ pub struct General {
     /// This is used to calculate the default width of a line number.
     /// Default: 3
     pub default_line_digit_count: u32,
+    /// The fonts that are referenced from displays and local data.
+    #[serde_as(as = "HashMap<DisplayFromStr, _>")]
+    pub fonts: HashMap<usize, Font>,
+    /// List of words that are replaced if the upper lower conversion is enabled
+    /// in the display configuration.
+    pub change_word_list: Option<Vec<(String, String)>>,
+    /// Line numbers are processed together with the destinations text.
+    /// If [`Lotus::local_data`] is true, the line will be ignored except in the
+    /// dynamic range.
+    pub line_with_destination: bool,
+    /// Fallback to received line number, if it's not found in line_list.
+    pub line_fallback: bool,
+    /// List of line patterns with replacement strings.
+    pub line_list: Option<Vec<(String, String)>>,
+    /// List of specialchar codes and their replacement patterns for the line number.
+    pub line_e_list: Option<Vec<(String, String)>>,
 }
 
-impl Default for General {
+impl Default for Common {
     fn default() -> Self {
         Self {
             comment: "".to_string(),
             cycle_time: 3.0,
+            local_cycle_time: None,
             max_spacing: 3,
             ibis_timeout: 120.0,
             convert_chars: true,
             default_line_digit_count: 3,
+            fonts: HashMap::from([(0, Default::default())]),
+            change_word_list: Default::default(),
+            line_with_destination: false,
+            line_fallback: true,
+            line_list: Default::default(),
+            line_e_list: Default::default(),
         }
     }
 }
@@ -502,7 +515,7 @@ pub struct Font {
     pub baseline: u32,
     /// The width of the digit `0`. This is required for line number fonts to
     /// calculate the default line number width together with
-    /// [`General::default_line_digit_count`].
+    /// [`Common::default_line_digit_count`].
     #[serde(default)]
     pub digit_width: u32,
 }
@@ -539,6 +552,10 @@ pub struct Display {
     /// Display orientation (Front or Side).
     #[serde(default)]
     pub orientation: display::Orientation,
+    /// Currently only selects if the destination is displayed (Default) or not
+    /// (LineNumber).
+    /// Further possibilities will come in the future.
+    pub datasets: display::Datasets,
 }
 
 impl Default for Display {
@@ -550,6 +567,7 @@ impl Default for Display {
             destination: Default::default(),
             line_destination_spacing: default_line_destination_spacing(),
             orientation: Default::default(),
+            datasets: Default::default(),
         }
     }
 }
