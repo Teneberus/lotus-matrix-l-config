@@ -555,6 +555,7 @@ pub struct Display {
     /// Currently only selects if the destination is displayed (Default) or not
     /// (LineNumber).
     /// Further possibilities will come in the future.
+    #[serde(default)]
     pub datasets: display::Datasets,
 }
 
