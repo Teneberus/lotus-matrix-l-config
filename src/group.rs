@@ -339,6 +339,13 @@ pub struct System {
     ///
     /// Default: `<`, `=`, `>`, `g`, `j`, `p`, `q` and `y`.
     pub chars_with_descender: Vec<char>,
+    /// If set to true, the font selection of the second destination line starts
+    /// at the index of the first selected font.
+    /// Meaning: if `two_lines_up[1]` is selected for the first line, the search
+    /// for the second line starts at `two_lines_lo[1]` --> `two_lines_lo[0]`
+    /// can't be selected.
+    /// Default: true.
+    pub limit_lower_destination_fonts: bool,
     /// Optional boot content. This content is shown on display start before
     /// transition into normal operation.
     pub startup: Option<SystemContent>,
@@ -377,6 +384,7 @@ impl Default for System {
             dynamic_destination_ranges: Default::default(),
             upper_lower_config: Default::default(),
             chars_with_descender: vec!['<', '=', '>', 'g', 'j', 'p', 'q', 'y'],
+            limit_lower_destination_fonts: true,
             startup: Default::default(),
             line_e_overrides: Default::default(),
             max_line_digits: 4,
