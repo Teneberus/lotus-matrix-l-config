@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 /// The size of the line field is set by `line_width` and `line_height`.
 ///
 /// Most displays usually just have a text field containing the
-/// line number and the destination text (with `line.place` set to `Text` or
-/// `Dynamic`, more on that in [`Line`], [`LinePlace`]).
+/// line number and the destination text (with `line.place` set to `TextLeft`,
+/// more on that in [`Line`], [`LinePlace`]).
 ///
 /// The line field should be used if the line number is on a separated display
 /// module.
@@ -118,12 +118,19 @@ pub enum LinePlace {
     /// stays in the text field.
     Line,
     /// The line number is located in the text field together with the
-    /// destination text.
+    /// destination text, left aligned.
     #[default]
-    Text,
+    TextLeft,
     /// The line number is located in the line field, but without a line number,
     /// the destination text is centered over line and text fields.
-    Dynamic,
+    LineWithText,
+    /// The line number is located in the text field together with the
+    /// destination text, centered in an area to the left of
+    /// [`Size::text_start`].
+    TextLeftCentered,
+    /// The line number is located in the text field together with the
+    /// destination text, right aligned.
+    TextRight,
 }
 
 /// Destination fonts.
