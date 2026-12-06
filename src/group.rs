@@ -549,6 +549,10 @@ pub struct Display {
     /// Minimum spacing between line number and destination text.
     #[serde(default = "default_line_destination_spacing")]
     pub line_destination_spacing: u32,
+    /// Minimum spacing between line number and destination text for fixed mode
+    /// ([`Lotus::local_data`]), if different from line_destination_spacing.
+    #[serde(default)]
+    pub local_line_destination_spacing: Option<u32>,
     /// Display orientation (Front or Side).
     #[serde(default)]
     pub orientation: display::Orientation,
@@ -567,6 +571,7 @@ impl Default for Display {
             line: Default::default(),
             destination: Default::default(),
             line_destination_spacing: default_line_destination_spacing(),
+            local_line_destination_spacing: None,
             orientation: Default::default(),
             datasets: Default::default(),
         }
