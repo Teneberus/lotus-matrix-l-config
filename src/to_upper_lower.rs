@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 /// Settings shared by single-text and paired-text case conversion.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
 pub struct ToUpperLowerConfig {
     /// Removes leading ASCII spaces (`U+0020`) before case conversion.
     pub trim_leading_spaces: bool,
@@ -29,14 +30,14 @@ pub struct ToUpperLowerConfig {
 impl Default for ToUpperLowerConfig {
     fn default() -> Self {
         Self {
-            trim_leading_spaces: false,
+            trim_leading_spaces: true,
             trim_trailing_spaces: true,
-            start_with_uppercase: [false, false],
+            start_with_uppercase: [true, false],
             convert_first_chars: false,
             lowercase_marker: None,
             uppercase_marker: None,
-            word_delimiters: vec![' ', '/', '-', '(', ',', '.', ';'],
-            change_word_boundaries: vec![' ', '/', '-', '(', ',', '.'],
+            word_delimiters: vec![' ', '!', '+', '-', '.', '/', '<', '>'],
+            change_word_boundaries: vec![' ', '(', ',', '-', '.', '/'],
         }
     }
 }
