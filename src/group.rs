@@ -502,7 +502,7 @@ impl Default for Common {
             ibis_timeout: 120.0,
             convert_chars: true,
             default_line_digit_count: 3,
-            fonts: HashMap::from([(0, Default::default())]),
+            fonts: Default::default(),
             change_word_list: Default::default(),
             line_with_destination: false,
             line_fallback: true,
@@ -519,25 +519,12 @@ pub struct Font {
     pub sub_id: i32,
     pub height: u32,
     /// The baseline is required for vertical text alignment.
-    #[serde(default)]
     pub baseline: u32,
     /// The width of the digit `0`. This is required for line number fonts to
     /// calculate the default line number width together with
     /// [`Common::default_line_digit_count`].
     #[serde(default)]
     pub digit_width: u32,
-}
-
-impl Default for Font {
-    fn default() -> Self {
-        Self {
-            user_id: 5747312,
-            sub_id: 457430500,
-            height: 8,
-            baseline: 7,
-            digit_width: 4,
-        }
-    }
 }
 
 /// Display configurations including size, fonts references and formatting options.
