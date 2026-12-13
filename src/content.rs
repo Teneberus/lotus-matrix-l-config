@@ -119,34 +119,13 @@ impl Display {
 
     /// Shift all elements of all cycles in x-direction.
     pub fn shift_x(&mut self, value: i32) {
-        for cycle in &mut self.cycles {
-            for element in &mut cycle.elements {
-                match element {
-                    Element::Text {
-                        value: _,
-                        font: _,
-                        spacing: _,
-                        position,
-                        stroke: _,
-                        color: _,
-                        scroll_field: _,
-                    } => {
-                        position.x += value;
-                    }
-                    Element::Rectangle {
-                        width: _,
-                        height: _,
-                        line_width: _,
-                        position,
-                        color: _,
-                    } => {
-                        position.x += value;
-                    }
-                    Element::Bitmap { index: _, position } => {
-                        position.x += value;
-                    }
-                }
-            }
+        for element in self.cycles.iter_mut().flat_map(|cycle| &mut cycle.elements) {
+            let position = match element {
+                Element::Text { position, .. }
+                | Element::Rectangle { position, .. }
+                | Element::Bitmap { position, .. } => position,
+            };
+            position.x += value;
         }
     }
 }
