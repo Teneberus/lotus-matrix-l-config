@@ -200,10 +200,11 @@ impl Group {
         let spacings = display.line.local_spacings.unwrap_or(display.line.spacings);
 
         let default_width = self.common.default_line_digit_count * font.digit_width
-            + (self.common.default_line_digit_count - 1)
+            + (self.common.default_line_digit_count.saturating_sub(1))
                 * spacings[line_char_count.saturating_sub(1) & 3]
-            + display.line.offsets
-                [(self.common.default_line_digit_count as usize).saturating_sub(1) & 3];
+            + display
+                .local_line_destination_spacing
+                .unwrap_or(display.line_destination_spacing);
 
         default_width
             .saturating_sub(line_width_px)
