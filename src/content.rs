@@ -116,6 +116,39 @@ impl Display {
             }],
         }
     }
+
+    /// Shift all elements of all cycles in x-direction.
+    pub fn shift_x(&mut self, value: i32) {
+        for cycle in &mut self.cycles {
+            for element in &mut cycle.elements {
+                match element {
+                    Element::Text {
+                        value: _,
+                        font: _,
+                        spacing: _,
+                        position,
+                        stroke: _,
+                        color: _,
+                        scroll_field: _,
+                    } => {
+                        position.x += value;
+                    }
+                    Element::Rectangle {
+                        width: _,
+                        height: _,
+                        line_width: _,
+                        position,
+                        color: _,
+                    } => {
+                        position.x += value;
+                    }
+                    Element::Bitmap { index: _, position } => {
+                        position.x += value;
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// One display cycle. The display loops through the cycles.
