@@ -268,7 +268,7 @@ fn render_line_template(template: &str, line: &str, specialchar: &str) -> Option
 }
 
 /// LOTUS specific settings that are relevant for the simulation.
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Lotus {
     /// This enables local data. With this set to true, the station strings of
@@ -277,6 +277,8 @@ pub struct Lotus {
     /// processed.
     /// Default: false.
     pub local_data: bool,
+    /// Assigns specific addresses to the modules in slot order. This is optional.
+    pub address_mapping: Vec<usize>,
     /// For usability the display configuration and the destination contents are
     /// searched using the display size. Setting this parameter to true, will
     /// match this data based on the address, which is more realistic, but also
